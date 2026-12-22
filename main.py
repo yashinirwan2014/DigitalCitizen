@@ -1,61 +1,75 @@
-import csv
-from pathlib import Path
-from datetime import datetime
+import pandas as pd
 
 QUESTIONS = [
- ("A message asks for your one-time password to claim a prize. What should you do?", ["Share it", "Do not share it and verify through the official service", "Post it publicly"], 1, "A one-time password is private. Do not share it."),
- ("A forwarded message makes a surprising claim. What is a responsible step?", ["Forward immediately", "Check reliable sources first", "Assume it is true"], 1, "Verify information before sharing it."),
- ("Which password habit is safer?", ["Reuse one password everywhere", "Use unique long passwords", "Tell a friend"], 1, "Unique passwords help limit the impact of an exposed account."),
- ("A group chat is mocking someone. What should you do?", ["Join in", "Spread screenshots", "Do not amplify it and seek trusted help"], 2, "Do not spread harmful content. Seek appropriate support."),
- ("What is a digital footprint?", ["Only profile pictures", "Records left through online activity", "Only public posts"], 1, "Posts, comments and other online activity can leave records.")
+    ("What is a digital footprint?",
+     ["Only profile pictures", "Records left by online activity", "Only public posts"], 1),
+    ("What should you do before sharing a surprising message?",
+     ["Forward it immediately", "Check reliable sources", "Assume it is true"], 1),
+    ("Which is a safer password habit?",
+     ["Reuse one password", "Use a different password for each account", "Share it with friends"], 1),
+    ("What is phishing?",
+     ["A fake message used to steal information", "A type of printer", "A network cable"], 0),
+    ("What is netiquette?",
+     ["Rules for good behaviour online", "A computer virus", "A search engine"], 0)
 ]
-HISTORY = Path("data/quiz_history.csv")
 
-def run_quiz():
+
+def save_score(score):
+    try:
+        history = pd.read_csv("quiz_history.csv")
+    except FileNotFoundError:
+        history = pd.DataFrame(columns=["Score", "Total"])
+
+    new_row = pd.DataFrame([[score, len(QUESTIONS)]],
+                           columns=["Score", "Total"])
+    history = pd.concat([history, new_row], ignore_index=True)
+    history.to_csv("quiz_history.csv", index=False)
+
+
+def start_quiz():
     score = 0
-    for number, (question, options, answer, explanation) in enumerate(QUESTIONS, 1):
-        print(f"\n{number}. {question}")
-        for i, option in enumerate(options, 1):
-            print(i, option)
-        try:
-            choice = int(input("Answer number: ")) - 1
-        except ValueError:
-            choice = -1
-        if choice == answer:
-            score += 1
-            print("Correct.")
+
+    for number, question in enumerate(QUESTIONS, 1):
+        print("\n", number, question[0])
+        for option_number, option in enumerate(question[1], 1):
+            print(option_number, option)
+
+        choice = int(input("Answer number: ")) - 1
+        if choice == question[2]:
+            print("Correct answer.")
+            score = score + 1
         else:
-            print("Suggested answer:", options[answer])
-        print(explanation)
-    HISTORY.parent.mkdir(parents=True, exist_ok=True)
-    new_file = not HISTORY.exists()
-    with open(HISTORY, "a", newline="", encoding="utf-8") as f:
-        writer = csv.writer(f)
-        if new_file:
-            writer.writerow(["date", "score", "total"])
-        writer.writerow([datetime.now().isoformat(timespec="minutes"), score, len(QUESTIONS)])
-    print("Final score:", score, "/", len(QUESTIONS))
+            print("Correct answer:", question[1][question[2]])
+
+    print("Your score:", score, "/", len(QUESTIONS))
+    save_score(score)
+
 
 def show_history():
-    if not HISTORY.exists():
-        print("No saved attempts.")
-        return
-    with open(HISTORY, newline="", encoding="utf-8") as f:
-        for row in csv.DictReader(f):
-            print(row["date"], row["score"] + "/" + row["total"])
+    try:
+        history = pd.read_csv("quiz_history.csv")
+        print(history)
+    except FileNotFoundError:
+        print("No quiz history is available.")
+
 
 def main():
     while True:
-        print("\nDIGITALCITIZEN: 1 Start quiz | 2 History | 0 Exit")
-        choice = input("Choice: ").strip()
+        print("\nDIGITAL CITIZEN")
+        print("1. Start quiz")
+        print("2. View history")
+        print("0. Exit")
+        choice = input("Enter choice: ")
+
         if choice == "1":
-            run_quiz()
+            start_quiz()
         elif choice == "2":
             show_history()
         elif choice == "0":
             break
         else:
             print("Invalid choice.")
+
 
 if __name__ == "__main__":
     main()
